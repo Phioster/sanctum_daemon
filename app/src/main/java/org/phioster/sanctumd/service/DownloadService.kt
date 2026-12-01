@@ -122,10 +122,11 @@ class DownloadService : Service() {
             }
             ACTION_DELETE -> {
                 val id = intent.getStringExtra(EXTRA_ITEM_ID)
-                if (id != null) { cancelled += id; scope.launch { removeEntryAndFiles(id); if (noActiveWork()) stopNow() } }
+                if (id != null) { cancelled += id; scope.launch { removeEntryAndFiles(id); refreshDownloadWidgets(this@DownloadService); if (noActiveWork()) stopNow() } }
             }
             ACTION_CLEAR_DONE -> scope.launch {
                 store.read().values.filter { it.done }.forEach { removeEntryAndFiles(it.itemId) }
+                refreshDownloadWidgets(this@DownloadService)
                 if (noActiveWork()) stopNow()
             }
             ACTION_CLEAR_ALL -> scope.launch {

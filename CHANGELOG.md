@@ -5,7 +5,7 @@ Versioning is `major.minor.patch`; the app is in daily use, now at 3.0.
 
 ## Unreleased
 - Two homescreen widgets for Jellyfin offline downloads: a 1×1 tile (phone symbol, "offline") with the
-  number running or queued, and a list with their titles. They redraw when a download starts, finishes or fails,
+  number of episodes ready offline, and a list with the titles still coming in. They redraw when a download starts, finishes or fails,
   not on every byte; ⟳ shows the current percent. A tap opens the downloads page.
 - "Continue watching" has a preview picture in the widget list.
 - Offline downloads no longer stop halfway. A dropped connection is retried and continues from

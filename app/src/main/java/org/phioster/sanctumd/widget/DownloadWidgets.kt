@@ -69,8 +69,8 @@ internal fun downloadStatusText(e: DownloadEntry): String = when {
     else -> "downloading"
 }
 
-private suspend fun loadActive(context: Context): List<DownloadEntry> =
-    runCatching { activeDownloads(DownloadStore(context).read().values) }.getOrDefault(emptyList())
+private suspend fun loadAll(context: Context): Collection<DownloadEntry> =
+    runCatching { DownloadStore(context).read().values }.getOrDefault(emptyList())
 
 /** Opens the downloads page of the server the first active download belongs to. */
 private fun downloadsIntent(ctx: Context, serverId: String?): Intent {
@@ -82,21 +82,21 @@ private fun downloadsIntent(ctx: Context, serverId: String?): Intent {
     }
 }
 
-/** 1×1 tile: how many Jellyfin downloads are running or waiting. */
+/** 1×1 tile: how many Jellyfin downloads lie ready for offline playback. */
 class DownloadsTileWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         ThemeState.palette = ThemeStore.read(context)
-        val active = loadActive(context)
+        val ready = loadAll(context).filter { it.done }
         provideContent {
             val ctx = LocalContext.current
             Column(
                 modifier = GlanceModifier.fillMaxSize().background(Bg).cornerRadius(18.dp).padding(4.dp)
-                    .clickable(actionStartActivity(downloadsIntent(ctx, active.firstOrNull()?.serverId))),
+                    .clickable(actionStartActivity(downloadsIntent(ctx, ready.firstOrNull()?.serverId))),
                 verticalAlignment = Alignment.Vertical.CenterVertically,
                 horizontalAlignment = Alignment.Horizontal.CenterHorizontally,
             ) {
                 Text(
-                    active.size.toString(),
+                    ready.size.toString(),
                     maxLines = 1,
                     style = TextStyle(color = ColorProvider(Green), fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
                 )
@@ -121,7 +121,7 @@ class DownloadsTileWidget : GlanceAppWidget() {
 class DownloadsListWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         ThemeState.palette = ThemeStore.read(context)
-        val active = loadActive(context)
+        val active = activeDownloads(loadAll(context))
         provideContent { Content(active) }
     }
 
@@ -179,7 +179,7 @@ class DownloadsListWidgetReceiver : GlanceAppWidgetReceiver() {
 }
 
 /**
- * Redraws both download widgets. Called on state changes only (start, done, failed, paused),
+ * Redraws both download widgets. Called on state changes only (start, done, failed, paused, deleted),
  * never per progress tick, so the battery is untouched. A broadcast rather than a coroutine,
  * because the service may be stopping when it calls this.
  */
