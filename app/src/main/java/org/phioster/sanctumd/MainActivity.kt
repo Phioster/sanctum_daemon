@@ -277,7 +277,7 @@ internal fun SanctumdApp(vm: DashboardViewModel = viewModel()) {
             "search" -> { addOpen = false; editing = null; detail = null; searchTerm = ""; searchOpen = true }
             "settings" -> { addOpen = false; editing = null; detail = null; searchOpen = false; notifOpen = true }
             "service" -> allServicesForShortcuts.firstOrNull { it.id == p.serviceId }?.let {
-                detailFromSearch = p.itemId != null
+                detailFromSearch = p.itemId != null && p.itemId != org.phioster.sanctumd.widget.OPEN_DOWNLOADS_ITEM
                 // Reuse the search deep-link carrier so the Jellyfin screen opens that item's detail.
                 searchDeepLink = p.itemId?.let { id -> org.phioster.sanctumd.ui.search.SearchDeepLink(jellyItemId = id) }
                 searchOpen = false; notifOpen = false; detail = it

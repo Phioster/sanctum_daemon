@@ -36,6 +36,7 @@ import org.phioster.sanctumd.net.jellyfinAudioDownloadPlan
 import org.phioster.sanctumd.net.jellyfinDownloadPlan
 import org.phioster.sanctumd.net.jellyfinImageHeaders
 import org.phioster.sanctumd.notify.Notifications
+import org.phioster.sanctumd.widget.refreshDownloadWidgets
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -85,6 +86,7 @@ class DownloadService : Service() {
                 scope.launch {
                     if (entry != null) {
                         store.put(entry.copy(state = DownloadEntry.STATE_QUEUED, addedAt = System.currentTimeMillis()))
+                        refreshDownloadWidgets(this@DownloadService)
                         pump()
                     } else if (noActiveWork()) {
                         stopNow()
@@ -105,6 +107,7 @@ class DownloadService : Service() {
                         DownloadEntry.STATE_QUEUED -> store.update(id) { it.copy(state = DownloadEntry.STATE_PAUSED) }
                         else -> {}
                     }
+                    refreshDownloadWidgets(this@DownloadService)
                     if (noActiveWork()) stopNow()
                 }
             }
@@ -159,6 +162,7 @@ class DownloadService : Service() {
                 return
             }
             runCatching { downloadOne(next) }
+            refreshDownloadWidgets(this)
         }
         stopNow()
     }
@@ -236,6 +240,7 @@ class DownloadService : Service() {
             return
         }
         store.update(id) { it.copy(state = DownloadEntry.STATE_RUNNING, error = "") }
+        refreshDownloadWidgets(this)
 
         val dir = File(filesDir, "downloads").apply { mkdirs() }
         // The poster first, so the list shows the cover while the file is still coming in.
@@ -417,6 +422,7 @@ class DownloadService : Service() {
     }
 
     private fun stopNow() {
+        refreshDownloadWidgets(this)
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
     }

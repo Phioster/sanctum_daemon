@@ -224,6 +224,32 @@
                 android:resource="@xml/library_tile_widget_info" />
         </receiver>
 
+        <!-- 1×1 stat tile: Jellyfin offline downloads running or queued. -->
+        <receiver
+            android:name=".widget.DownloadsTileWidgetReceiver"
+            android:label="Sanctumd Downloads"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/downloads_tile_widget_info" />
+        </receiver>
+
+        <!-- List widget: titles of the active Jellyfin downloads. -->
+        <receiver
+            android:name=".widget.DownloadsListWidgetReceiver"
+            android:label="Sanctumd Downloads List"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/downloads_list_widget_info" />
+        </receiver>
+
         <!-- Picks which shortcut the 1×1 icon widget fires (shown when placed). -->
         <activity
             android:name=".widget.ShortcutWidgetConfigActivity"
