@@ -8,7 +8,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.GlanceModifier
 import androidx.glance.LocalContext
 import androidx.glance.action.ActionParameters
@@ -31,6 +34,7 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
@@ -38,6 +42,7 @@ import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import org.phioster.sanctumd.MainActivity
+import org.phioster.sanctumd.R
 import org.phioster.sanctumd.data.DownloadStore
 import org.phioster.sanctumd.model.DownloadEntry
 import org.phioster.sanctumd.ui.theme.ThemeState
@@ -96,11 +101,17 @@ class DownloadsTileWidget : GlanceAppWidget() {
                     style = TextStyle(color = ColorProvider(Green), fontSize = 22.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
                 )
                 Spacer(GlanceModifier.height(2.dp))
-                Text(
-                    "↓ downloads",
-                    maxLines = 1,
-                    style = TextStyle(color = ColorProvider(Dim), fontSize = 10.sp, textAlign = TextAlign.Center),
-                )
+                // A phone, not ↓: next to the NZBGet "↓ queue" tile the two read the same otherwise.
+                Row(verticalAlignment = Alignment.Vertical.CenterVertically) {
+                    Image(
+                        provider = ImageProvider(R.drawable.ic_widget_phone),
+                        contentDescription = null,
+                        colorFilter = ColorFilter.tint(ColorProvider(Dim)),
+                        modifier = GlanceModifier.size(11.dp),
+                    )
+                    Spacer(GlanceModifier.width(2.dp))
+                    Text("offline", maxLines = 1, style = TextStyle(color = ColorProvider(Dim), fontSize = 10.sp))
+                }
             }
         }
     }
