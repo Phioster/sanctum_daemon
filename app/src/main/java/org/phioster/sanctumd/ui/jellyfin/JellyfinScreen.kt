@@ -139,9 +139,12 @@ internal fun JellyfinScreen(
     // (they stay RUNNING); a background FGS start is blocked.
     val hasQueued = downloads.values.any { it.state == DownloadEntry.STATE_QUEUED || it.state == DownloadEntry.STATE_RUNNING }
     LaunchedEffect(hasQueued) { if (hasQueued) DownloadService.resume(context) }
-    // Deep link from search: open the item-detail dialog on top of the media tab.
+    // Deep link from search: open the item-detail dialog on top of the media tab. The downloads
+    // widget sends a sentinel instead of an item id.
     LaunchedEffect(Unit) {
-        if (initialItemId != null) {
+        if (initialItemId == org.phioster.sanctumd.widget.OPEN_DOWNLOADS_ITEM) {
+            downloadsManagerOpen = true
+        } else if (initialItemId != null) {
             runCatching { vm.jellyfinMediaDetail(config, initialItemId) }.getOrNull()?.let { ds.open(it) }
         }
     }
