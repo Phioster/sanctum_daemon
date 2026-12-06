@@ -87,7 +87,9 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // F-Droid review asked for R8. Shrinking only, see proguard-rules.pro.
+            isMinifyEnabled = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Real release key when configured; otherwise fall back to the debug key so
             // `assembleRelease` still works for anyone building without the signing secrets.
             //
