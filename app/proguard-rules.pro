@@ -4,3 +4,7 @@
 
 # Keep line numbers so a stack trace from a release build points at the real source line.
 -keepattributes SourceFile,LineNumberTable
+
+# Retrofit reads the response type from the generic signature. A model that is only counted
+# (`api.series().size`) has no other use, so R8 removed it and the call failed at runtime.
+-keep @kotlinx.serialization.Serializable class org.phioster.sanctumd.** { *; }
