@@ -1,0 +1,1 @@
+No new features. Release builds are now shrunk with R8, which makes the download about 14 MB smaller.

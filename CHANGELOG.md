@@ -3,6 +3,11 @@
 All notable changes to **Sanctumd**, grouped by milestone. Newest first.
 Versioning is `major.minor.patch`; the app is in daily use, now at 3.0.
 
+## Smaller download (v3.0.2)
+No new features. Release builds are shrunk with R8, as asked for in the F-Droid review: the phone
+APK drops from about 46 MB to about 32 MB. Class names stay readable and the build is still
+reproducible.
+
 ## F-Droid groundwork (v3.0.1)
 Nothing changes in the app. The build can now be reproduced from source by F-Droid, so a future
 F-Droid listing can ship the same signed APK as this release page and updates work across both.
