@@ -7,6 +7,7 @@ Versioning is `major.minor.patch`; the app is in daily use, now at 3.0.
 No new features. Release builds are shrunk with R8, as asked for in the F-Droid review: the phone
 APK drops from about 46 MB to about 32 MB. Class names stay readable and the build is still
 reproducible.
+- The demo mode's calendar no longer runs empty as the weeks pass.
 
 ## F-Droid groundwork (v3.0.1)
 Nothing changes in the app. The build can now be reproduced from source by F-Droid, so a future
