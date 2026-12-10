@@ -99,8 +99,8 @@ class NtfyStreamService : Service() {
         jellyfinServiceId = services.firstOrNull { it.type == ServiceType.JELLYFIN }?.id
         val subs = buildSubs(settings, services)
         if (subs.isEmpty()) { stopSelf(); return }
-        val mainTopic = settings.liveTopics().firstOrNull().orEmpty()
-        coroutineScope { subs.forEach { sub -> launch { runLoop(store, sub, mainTopic) } } }
+        val names = TopicNames(settings)
+        coroutineScope { subs.forEach { sub -> launch { runLoop(store, sub, names) } } }
     }
 
     private fun buildSubs(s: NotifySettings, services: List<ServiceConfig>): List<Sub> {
@@ -120,7 +120,7 @@ class NtfyStreamService : Service() {
         return byServer.map { (server, v) -> Sub(server, v.first.toList(), v.second) }
     }
 
-    private suspend fun runLoop(store: NotifyStore, sub: Sub, mainTopic: String) {
+    private suspend fun runLoop(store: NotifyStore, sub: Sub, names: TopicNames) {
         val cursorScope = cursorScopeFor(sub.server)
         var backoff = 2_000L
         while (currentCoroutineContext().isActive) {
@@ -139,7 +139,7 @@ class NtfyStreamService : Service() {
                     val source = resp.body?.source() ?: return@use
                     while (!source.exhausted() && currentCoroutineContext().isActive) {
                         val line = source.readUtf8Line() ?: break
-                        if (line.isNotBlank()) handleLine(line, store, cursorScope, mainTopic, sub)
+                        if (line.isNotBlank()) handleLine(line, store, cursorScope, names, sub)
                     }
                 }
             } catch (c: CancellationException) {
@@ -152,7 +152,7 @@ class NtfyStreamService : Service() {
         }
     }
 
-    private suspend fun handleLine(line: String, store: NotifyStore, cursorScope: String, mainTopic: String, sub: Sub) {
+    private suspend fun handleLine(line: String, store: NotifyStore, cursorScope: String, names: TopicNames, sub: Sub) {
         val msg = parseNtfyLine(line) ?: return
         val (_, recentIds) = store.ntfyCursor(cursorScope)
         if (msg.id.isNotEmpty() && msg.id in recentIds) return // duplicate at the ?since= boundary
@@ -166,9 +166,7 @@ class NtfyStreamService : Service() {
             if (msg.time > 0) store.saveNtfyCursor(msg.time, recentIds + msg.id, cursorScope)
             return
         }
-        // Messages from a secondary topic carry a MASKED topic as prefix so they're tellable apart
-        // without leaking the (often unprotected) topic name in the notification.
-        val title = if (msg.topic.isNotBlank() && msg.topic != mainTopic) "[${maskTopic(msg.topic)}] $base" else base
+        val title = names.prefix(msg.topic)?.let { "[$it] $base" } ?: base
         val id = remoteNotificationId(msg.topic + "|" + msg.id.ifEmpty { msg.text })
         if (!collapseHealthPair(parseHealthEvent(base, msg.text), msg.topic, id, title, msg.time)) {
             val labels = ntfyPlainTags(msg.tags)
@@ -211,9 +209,6 @@ class NtfyStreamService : Service() {
         postNotification(open.id, "$title — resolved$howLong", event.issue, timeSeconds)
         return true
     }
-
-    /** Reveal only the first 4 chars of a topic (hide the rest. For an unprotected topic the random suffix is effectively the access secret). */
-    private fun maskTopic(t: String): String = if (t.length <= 4) "•".repeat(t.length) else "${t.take(4)}••••••"
 
     private fun postNotification(
         id: Int,
