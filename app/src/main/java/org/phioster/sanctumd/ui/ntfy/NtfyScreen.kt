@@ -1,5 +1,7 @@
 package org.phioster.sanctumd.ui.ntfy
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.draw.alpha
@@ -10,10 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
@@ -24,7 +24,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -95,12 +94,13 @@ internal fun NtfyScreen(
         else ServiceConfig(id = "live-push", type = org.phioster.sanctumd.model.ServiceType.NTFY, label = "live", baseUrl = ns.ntfyServer, apiKey = ns.ntfyToken)
     }
     val liveTopics = ns.liveTopicsBeside(config)
-    var topic by remember { mutableStateOf(config.topics.firstOrNull() ?: "") }
-    // The selected live-push topic; null while one of the service's own topics is selected.
-    var liveSel by remember { mutableStateOf<String?>(null) }
-    val onLive = liveSel != null && liveConfig != null && liveSel in liveTopics
+    // One tab per topic: the live-push ones first (the user's own server), then the service's own.
+    val tabs = (if (liveConfig != null) liveTopics.map { true to it } else emptyList()) + config.topics.map { false to it }
+    var sel by remember { mutableStateOf(0) }
+    val cur = tabs.getOrNull(sel) ?: tabs.firstOrNull()
+    val onLive = cur?.first == true
     val src = if (onLive) liveConfig!! else config
-    val srcTopic = if (onLive) liveSel.orEmpty() else topic
+    val srcTopic = cur?.second.orEmpty()
     var messages by remember { mutableStateOf<List<org.phioster.sanctumd.model.NtfyMessage>?>(null) }
     var listError by remember { mutableStateOf<String?>(null) }
     var barMenu by remember { mutableStateOf(false) }
@@ -118,7 +118,7 @@ internal fun NtfyScreen(
             listError = t.message
         }
     }
-    LaunchedEffect(topic, liveSel, liveTopics) { if (srcTopic.isNotBlank()) load() }
+    LaunchedEffect(srcTopic, onLive) { if (srcTopic.isNotBlank()) load() }
     var refreshing by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -156,17 +156,36 @@ internal fun NtfyScreen(
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
-            if (config.topics.size + liveTopics.size > 1) {
-                Row(Modifier.horizontalScroll(rememberScrollState())) {
-                    config.topics.forEach { t ->
-                        FilterChip(selected = !onLive && topic == t, onClick = { liveSel = null; topic = t }, label = { Text(maskTopic(t), fontFamily = Mono) })
-                        Spacer(Modifier.width(8.dp))
-                    }
-                    liveTopics.forEach { t ->
-                        FilterChip(selected = onLive && liveSel == t, onClick = { liveSel = t }, label = { Text("live · $t", fontFamily = Mono) })
-                        Spacer(Modifier.width(8.dp))
+            if (tabs.size > 1) {
+                // Equal-width tabs, the selected one underlined; nothing is cut off at the edge.
+                Row(Modifier.fillMaxWidth()) {
+                    tabs.forEachIndexed { i, (live, t) ->
+                        val on = cur == (live to t)
+                        Column(
+                            Modifier.weight(1f).clickable { sel = i }.padding(top = 10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                if (live) t else maskTopic(t), fontFamily = Mono, fontSize = 14.sp, maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                color = if (on) MatrixGreen else MatrixGreen.copy(alpha = 0.5f),
+                                modifier = Modifier.padding(horizontal = 4.dp),
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            androidx.compose.foundation.layout.Box(
+                                Modifier.fillMaxWidth(0.8f).height(2.dp)
+                                    .background(if (on) MatrixGreen else androidx.compose.ui.graphics.Color.Transparent),
+                            )
+                        }
                     }
                 }
+                HorizontalDivider(color = MatrixGreen.copy(alpha = 0.15f))
+                val host = runCatching { java.net.URI(src.baseUrl).host }.getOrNull().orEmpty().ifBlank { src.baseUrl }
+                Text(
+                    if (onLive) "live push · $host" else "service · $host",
+                    fontFamily = Mono, fontSize = 11.sp, color = MatrixGreen.copy(alpha = 0.5f),
+                    modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
+                )
             }
             val msgs = messages
             when {
