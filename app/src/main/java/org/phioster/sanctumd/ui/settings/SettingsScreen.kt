@@ -318,7 +318,7 @@ internal fun LivePushSection(vm: DashboardViewModel) {
         ActionBtn("Test", valid) {
             val cfg = ServiceConfig(id = "live-push", type = ServiceType.NTFY, label = "live", baseUrl = draft.ntfyServer, apiKey = draft.ntfyToken)
             scope.launch {
-                val r = draft.liveTopics().joinToString("\n") { t -> "$t: " + org.phioster.sanctumd.net.ntfyPublishTest(cfg, t) }
+                val r = draft.liveTopics().map { t -> "$t: " + org.phioster.sanctumd.net.ntfyPublishTest(cfg, t) }.joinToString("\n")
                 android.widget.Toast.makeText(context, r, android.widget.Toast.LENGTH_LONG).show()
             }
         }
