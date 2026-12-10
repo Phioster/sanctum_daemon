@@ -35,13 +35,14 @@ internal fun ntfyRequest(config: ServiceConfig, url: String): Request =
  *  hide the length. Full topic stays visible only in the service config the user manages. */
 internal fun maskTopic(t: String): String = if (t.length <= 4) "•".repeat(t.length) else "${t.take(4)}••••••"
 
-internal suspend fun ntfyStatus(config: ServiceConfig): ServiceStatus {
+/** [live]: the live-push topics shown beside this service's own, so the card counts what its screen shows. */
+internal suspend fun ntfyStatus(config: ServiceConfig, live: List<String> = emptyList()): ServiceStatus {
     val resp = baseOkClient.newCall(ntfyRequest(config, "${config.normalizedBaseUrl}v1/health")).execute()
     resp.use { if (!it.isSuccessful) throw java.io.IOException("HTTP ${it.code}") }
     return ServiceStatus(
         ok = true,
-        stats = listOf("${config.topics.size}" to "TOPICS"),
-        note = config.topics.joinToString(", ") { maskTopic(it) }.takeIf { it.isNotBlank() },
+        stats = listOf("${config.topics.size + live.size}" to "TOPICS"),
+        note = (config.topics.map { maskTopic(it) } + live.map { "live · $it" }).joinToString(", ").takeIf { it.isNotBlank() },
     )
 }
 

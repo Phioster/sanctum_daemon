@@ -17,6 +17,16 @@ data class NotifySettings(
     // Live push: Sanctumd subscribes directly to a topic on the user's ntfy server.
     val live: Boolean = false,
     val ntfyServer: String = "", // e.g. https://ntfy.sh or https://ntfy.myhomelab.xyz
-    val ntfyTopic: String = "", // e.g. Homelab
+    val ntfyTopic: String = "", // e.g. Homelab, or several: "homelab, glenn" (see liveTopics)
     val ntfyToken: String = "", // optional ntfy access token (tk_...)
 )
+
+/** The live-push topics: [NotifySettings.ntfyTopic] split at commas or spaces, empty parts and repeats dropped.
+ *  Kept as one string so settings saved before multiple topics existed load unchanged. */
+fun NotifySettings.liveTopics(): List<String> =
+    ntfyTopic.split(',', ' ').map { it.trim() }.filter { it.isNotBlank() }.distinct()
+
+/** Live-push topics a ntfy service shows beside its own (as "live · …" chips and in its topic count),
+ *  leaving out any it already lists itself. None while no live server is set. */
+fun NotifySettings.liveTopicsBeside(config: ServiceConfig): List<String> =
+    if (ntfyServer.isBlank()) emptyList() else liveTopics().filter { it !in config.topics }

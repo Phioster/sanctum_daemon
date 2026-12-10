@@ -44,6 +44,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.phioster.sanctumd.model.ServiceConfig
 import org.phioster.sanctumd.model.ServiceType
+import org.phioster.sanctumd.model.liveTopics
 import org.phioster.sanctumd.service.ServiceRegistry
 import org.phioster.sanctumd.ui.DashboardViewModel
 import org.phioster.sanctumd.ui.theme.Black
@@ -89,7 +90,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
             // is ever unlocked (SanctumdApp keeps them in sync afterwards on any change).
             updateShortcuts(this@MainActivity, services)
             val hasNtfyService = services.any { it.type == ServiceType.NTFY && it.topics.isNotEmpty() }
-            if ((s.live && s.ntfyServer.isNotBlank() && s.ntfyTopic.isNotBlank()) || hasNtfyService) {
+            if ((s.live && s.ntfyServer.isNotBlank() && s.liveTopics().isNotEmpty()) || hasNtfyService) {
                 org.phioster.sanctumd.notify.NtfyStreamService.start(this@MainActivity)
             }
         }

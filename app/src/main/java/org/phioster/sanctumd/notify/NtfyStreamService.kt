@@ -28,6 +28,7 @@ import org.phioster.sanctumd.model.NotifySettings
 import org.phioster.sanctumd.model.ServiceConfig
 import org.phioster.sanctumd.model.ServiceType
 import java.util.concurrent.TimeUnit
+import org.phioster.sanctumd.model.liveTopics
 
 /**
  * Keeps streaming connections open to the user's ntfy topics and turns each incoming
@@ -98,7 +99,7 @@ class NtfyStreamService : Service() {
         jellyfinServiceId = services.firstOrNull { it.type == ServiceType.JELLYFIN }?.id
         val subs = buildSubs(settings, services)
         if (subs.isEmpty()) { stopSelf(); return }
-        val mainTopic = settings.ntfyTopic
+        val mainTopic = settings.liveTopics().firstOrNull().orEmpty()
         coroutineScope { subs.forEach { sub -> launch { runLoop(store, sub, mainTopic) } } }
     }
 
@@ -112,7 +113,7 @@ class NtfyStreamService : Service() {
             if (cur == null) byServer[key] = LinkedHashSet(topics) to token
             else { cur.first.addAll(topics); if (cur.second.isBlank() && token.isNotBlank()) byServer[key] = cur.first to token }
         }
-        if (s.live && s.ntfyServer.isNotBlank() && s.ntfyTopic.isNotBlank()) add(s.ntfyServer, listOf(s.ntfyTopic), s.ntfyToken)
+        if (s.live && s.ntfyServer.isNotBlank()) add(s.ntfyServer, s.liveTopics(), s.ntfyToken)
         services.filter { it.type == ServiceType.NTFY }.forEach { svc ->
             add(svc.baseUrl, svc.topics.map { it.trim() }.filter { it.isNotBlank() }, svc.apiKey)
         }

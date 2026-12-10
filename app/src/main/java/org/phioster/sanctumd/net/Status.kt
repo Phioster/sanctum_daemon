@@ -35,7 +35,8 @@ suspend fun serviceSearch(config: ServiceConfig, term: String): List<SearchResul
 }
 
 /** Runs the appropriate status calls for a service and maps them to a card. */
-suspend fun fetchStatus(config: ServiceConfig): ServiceStatus = withContext(Dispatchers.IO) {
+/** [liveTopics]: ntfy only, the live-push topics shown beside the service's own. */
+suspend fun fetchStatus(config: ServiceConfig, liveTopics: List<String> = emptyList()): ServiceStatus = withContext(Dispatchers.IO) {
     try {
         when (config.type) {
             ServiceType.JELLYFIN -> jellyfinStatus(config)
@@ -45,7 +46,7 @@ suspend fun fetchStatus(config: ServiceConfig): ServiceStatus = withContext(Disp
             ServiceType.PROWLARR -> prowlarrStatus(config)
             ServiceType.SEERR -> seerrStatus(config)
             ServiceType.NZBGET -> nzbgetStatus(config)
-            ServiceType.NTFY -> ntfyStatus(config)
+            ServiceType.NTFY -> ntfyStatus(config, liveTopics)
             ServiceType.SHORTCUTS -> shortcutsStatus(config)
         }
     } catch (t: Throwable) {

@@ -16,6 +16,7 @@ import org.phioster.sanctumd.data.ServiceStore
 import org.phioster.sanctumd.model.ServiceConfig
 import org.phioster.sanctumd.model.ServiceType
 import org.phioster.sanctumd.model.ServiceStatus
+import org.phioster.sanctumd.model.liveTopicsBeside
 import org.phioster.sanctumd.model.ArrDetail
 import org.phioster.sanctumd.model.ArrEpisode
 import org.phioster.sanctumd.model.ArrHistoryItem
@@ -482,7 +483,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
         _services.value.forEach { config ->
             viewModelScope.launch {
                 setStatus(config.id, ServiceStatus.Loading)
-                setStatus(config.id, fetchStatus(config))
+                setStatus(config.id, fetchStatus(config, notifySettings.value.liveTopicsBeside(config)))
             }
         }
     }
@@ -493,7 +494,7 @@ class DashboardViewModel(app: Application) : AndroidViewModel(app) {
         _services.value.forEach { config ->
             launch {
                 setStatus(config.id, ServiceStatus.Loading)
-                setStatus(config.id, fetchStatus(config))
+                setStatus(config.id, fetchStatus(config, notifySettings.value.liveTopicsBeside(config)))
             }
         }
     }
