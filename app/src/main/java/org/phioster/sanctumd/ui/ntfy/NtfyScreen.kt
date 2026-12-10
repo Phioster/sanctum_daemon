@@ -166,7 +166,9 @@ internal fun NtfyScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Text(
-                                if (live) t else maskTopic(t), fontFamily = Mono, fontSize = 14.sp, maxLines = 1,
+                                // An own topic of a one-topic service is named by its server (e.g. "ntfy.sh"):
+                                // the masked name alone read like a garbled live topic.
+                                if (live) t else if (config.topics.size == 1) hostOf(config.baseUrl) else maskTopic(t), fontFamily = Mono, fontSize = 14.sp, maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                 color = if (on) MatrixGreen else MatrixGreen.copy(alpha = 0.5f),
                                 modifier = Modifier.padding(horizontal = 4.dp),
@@ -180,9 +182,8 @@ internal fun NtfyScreen(
                     }
                 }
                 HorizontalDivider(color = MatrixGreen.copy(alpha = 0.15f))
-                val host = runCatching { java.net.URI(src.baseUrl).host }.getOrNull().orEmpty().ifBlank { src.baseUrl }
                 Text(
-                    if (onLive) "live push · $host" else "service · $host",
+                    if (onLive) "live push · ${hostOf(src.baseUrl)}" else "service · ${hostOf(src.baseUrl)} · ${maskTopic(srcTopic)}",
                     fontFamily = Mono, fontSize = 11.sp, color = MatrixGreen.copy(alpha = 0.5f),
                     modifier = Modifier.padding(top = 6.dp, bottom = 2.dp),
                 )
@@ -216,3 +217,6 @@ internal fun NtfyScreen(
         )
     }
 }
+
+/** The host of a server address for a short label, the address itself when it has none. */
+private fun hostOf(url: String): String = runCatching { java.net.URI(url).host }.getOrNull().orEmpty().ifBlank { url }
