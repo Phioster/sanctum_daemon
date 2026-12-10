@@ -92,6 +92,8 @@ object ThemeStore {
             org.phioster.sanctumd.widget.QueueTileWidget(),
             org.phioster.sanctumd.widget.SeerrTileWidget(),
             org.phioster.sanctumd.widget.LibraryTileWidget(),
+            org.phioster.sanctumd.widget.DownloadsTileWidget(),
+            org.phioster.sanctumd.widget.DownloadsListWidget(),
         )
         scope.launch {
             widgets.forEach { runCatching { it.updateAll(app) } }

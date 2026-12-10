@@ -4,6 +4,8 @@ All notable changes to **Sanctumd**, grouped by milestone. Newest first.
 Versioning is `major.minor.patch`; the app is in daily use, now at 3.0.
 
 ## Unreleased
+- The two download widgets take on a new theme right away, like the other widgets, instead of
+  keeping the old colours until their next redraw.
 - Two homescreen widgets for Jellyfin offline downloads: a 1×1 tile (phone symbol, "offline") with the
   number of episodes ready offline, and a list with the titles still coming in. They redraw when a download starts, finishes or fails,
   not on every byte; ⟳ shows the current percent. A tap opens the downloads page.
