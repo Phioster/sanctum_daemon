@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import org.phioster.sanctumd.model.liveTopics
 import org.phioster.sanctumd.ui.theme.withBackground
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -286,7 +287,7 @@ internal fun LivePushSection(vm: DashboardViewModel) {
     val requestPermIfNeeded = rememberNotifPermissionRequester()
     NotificationsBlockedWarning()
     Text(
-        "Instant, no 15-minute wait. Sanctumd subscribes directly to a topic on your ntfy server and shows every message posted to it (your existing service webhooks already do this). Keeps a small background connection open. Topics of configured ntfy services are subscribed too.",
+        "Instant, no 15-minute wait. Sanctumd subscribes directly to one or more topics on your ntfy server and shows every message posted to it (your existing service webhooks already do this). Keeps a small background connection open. Topics of configured ntfy services are subscribed too.",
         fontFamily = Mono, color = MatrixGreen.copy(alpha = 0.5f), fontSize = 11.sp, modifier = Modifier.padding(top = 12.dp),
     )
     Spacer(Modifier.height(10.dp))
@@ -295,13 +296,13 @@ internal fun LivePushSection(vm: DashboardViewModel) {
     var tok by remember { mutableStateOf(s.ntfyToken) }
     Field("Server URL (https://ntfy…)", srv) { srv = it }
     Spacer(Modifier.height(8.dp))
-    Field("Topic (e.g. Homelab)", top) { top = it }
+    Field("Topics (comma-separated, e.g. homelab, glenn)", top) { top = it }
     Spacer(Modifier.height(8.dp))
     Field("Access token (optional)", tok) { tok = it }
     Spacer(Modifier.height(4.dp))
-    NotifyToggleRow("Live push", if (s.live) "Connected to ${s.ntfyServer.ifBlank { "?" }}/${s.ntfyTopic.ifBlank { "?" }}" else "Off", s.live, srv.isNotBlank() && top.isNotBlank()) { on ->
+    NotifyToggleRow("Live push", if (s.live) "Connected to ${s.ntfyServer.ifBlank { "?" }}/${s.liveTopics().joinToString(", ").ifBlank { "?" }}" else "Off", s.live, srv.isNotBlank() && s.copy(ntfyTopic = top).liveTopics().isNotEmpty()) { on ->
         if (on) requestPermIfNeeded()
-        vm.saveNotifySettings(s.copy(live = on, ntfyServer = srv.trim().trimEnd('/'), ntfyTopic = top.trim(), ntfyToken = tok.trim()))
+        vm.saveNotifySettings(s.copy(live = on, ntfyServer = srv.trim().trimEnd('/'), ntfyTopic = s.copy(ntfyTopic = top).liveTopics().joinToString(", "), ntfyToken = tok.trim()))
     }
 }
 

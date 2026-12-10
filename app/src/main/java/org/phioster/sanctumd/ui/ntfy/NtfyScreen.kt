@@ -36,6 +36,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import org.phioster.sanctumd.model.liveTopicsBeside
 import org.phioster.sanctumd.net.maskTopic
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
@@ -93,11 +94,13 @@ internal fun NtfyScreen(
         if (ns.ntfyServer.isBlank()) null
         else ServiceConfig(id = "live-push", type = org.phioster.sanctumd.model.ServiceType.NTFY, label = "live", baseUrl = ns.ntfyServer, apiKey = ns.ntfyToken)
     }
-    val liveTopic = ns.ntfyTopic.trim().takeIf { liveConfig != null && it.isNotBlank() && it !in config.topics }
+    val liveTopics = ns.liveTopicsBeside(config)
     var topic by remember { mutableStateOf(config.topics.firstOrNull() ?: "") }
-    var onLive by remember { mutableStateOf(false) }
-    val src = if (onLive && liveConfig != null && liveTopic != null) liveConfig else config
-    val srcTopic = if (src === liveConfig) liveTopic.orEmpty() else topic
+    // The selected live-push topic; null while one of the service's own topics is selected.
+    var liveSel by remember { mutableStateOf<String?>(null) }
+    val onLive = liveSel != null && liveConfig != null && liveSel in liveTopics
+    val src = if (onLive) liveConfig!! else config
+    val srcTopic = if (onLive) liveSel.orEmpty() else topic
     var messages by remember { mutableStateOf<List<org.phioster.sanctumd.model.NtfyMessage>?>(null) }
     var listError by remember { mutableStateOf<String?>(null) }
     var barMenu by remember { mutableStateOf(false) }
@@ -115,7 +118,7 @@ internal fun NtfyScreen(
             listError = t.message
         }
     }
-    LaunchedEffect(topic, onLive, liveTopic) { if (srcTopic.isNotBlank()) load() }
+    LaunchedEffect(topic, liveSel, liveTopics) { if (srcTopic.isNotBlank()) load() }
     var refreshing by remember { mutableStateOf(false) }
 
     Scaffold(
@@ -153,14 +156,15 @@ internal fun NtfyScreen(
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
-            if (config.topics.size + (if (liveTopic != null) 1 else 0) > 1) {
+            if (config.topics.size + liveTopics.size > 1) {
                 Row(Modifier.horizontalScroll(rememberScrollState())) {
                     config.topics.forEach { t ->
-                        FilterChip(selected = !onLive && topic == t, onClick = { onLive = false; topic = t }, label = { Text(maskTopic(t), fontFamily = Mono) })
+                        FilterChip(selected = !onLive && topic == t, onClick = { liveSel = null; topic = t }, label = { Text(maskTopic(t), fontFamily = Mono) })
                         Spacer(Modifier.width(8.dp))
                     }
-                    if (liveTopic != null) {
-                        FilterChip(selected = onLive, onClick = { onLive = true }, label = { Text("live · $liveTopic", fontFamily = Mono) })
+                    liveTopics.forEach { t ->
+                        FilterChip(selected = onLive && liveSel == t, onClick = { liveSel = t }, label = { Text("live · $t", fontFamily = Mono) })
+                        Spacer(Modifier.width(8.dp))
                     }
                 }
             }
