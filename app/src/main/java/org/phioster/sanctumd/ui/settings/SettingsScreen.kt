@@ -30,7 +30,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import org.phioster.sanctumd.model.ServiceConfig
+import org.phioster.sanctumd.model.ServiceType
 import org.phioster.sanctumd.model.liveTopics
+import org.phioster.sanctumd.model.withLiveDraft
 import org.phioster.sanctumd.ui.theme.withBackground
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -296,13 +299,33 @@ internal fun LivePushSection(vm: DashboardViewModel) {
     var tok by remember { mutableStateOf(s.ntfyToken) }
     Field("Server URL (https://ntfy…)", srv) { srv = it }
     Spacer(Modifier.height(8.dp))
-    Field("Topics (comma-separated, e.g. homelab, glenn)", top) { top = it }
+    Field("Topics (comma-separated, e.g. alerts, backups)", top) { top = it }
     Spacer(Modifier.height(8.dp))
     Field("Access token (optional)", tok) { tok = it }
-    Spacer(Modifier.height(4.dp))
-    NotifyToggleRow("Live push", if (s.live) "Connected to ${s.ntfyServer.ifBlank { "?" }}/${s.liveTopics().joinToString(", ").ifBlank { "?" }}" else "Off", s.live, srv.isNotBlank() && s.copy(ntfyTopic = top).liveTopics().isNotEmpty()) { on ->
+    val draft = s.withLiveDraft(srv, top, tok)
+    val valid = draft.ntfyServer.isNotBlank() && draft.liveTopics().isNotEmpty()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    // Leaving the screen keeps what was typed: the fields used to be saved only by the switch.
+    val latest by androidx.compose.runtime.rememberUpdatedState(draft to valid)
+    DisposableEffect(Unit) { onDispose { val (d, ok) = latest; if (ok && d != vm.notifySettings.value) vm.saveNotifySettings(d) } }
+    Row(Modifier.padding(top = 4.dp)) {
+        ActionBtn("Save", valid && draft != s) {
+            vm.saveNotifySettings(draft)
+            android.widget.Toast.makeText(context, "saved", android.widget.Toast.LENGTH_SHORT).show()
+        }
+        Spacer(Modifier.width(8.dp))
+        ActionBtn("Test", valid) {
+            val cfg = ServiceConfig(id = "live-push", type = ServiceType.NTFY, label = "live", baseUrl = draft.ntfyServer, apiKey = draft.ntfyToken)
+            scope.launch {
+                val r = draft.liveTopics().map { t -> "$t: " + org.phioster.sanctumd.net.ntfyPublishTest(cfg, t) }.joinToString("\n")
+                android.widget.Toast.makeText(context, r, android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    NotifyToggleRow("Live push", if (s.live) "Connected to ${s.ntfyServer.ifBlank { "?" }}/${s.liveTopics().joinToString(", ").ifBlank { "?" }}" else "Off", s.live, valid) { on ->
         if (on) requestPermIfNeeded()
-        vm.saveNotifySettings(s.copy(live = on, ntfyServer = srv.trim().trimEnd('/'), ntfyTopic = s.copy(ntfyTopic = top).liveTopics().joinToString(", "), ntfyToken = tok.trim()))
+        vm.saveNotifySettings(draft.copy(live = on))
     }
 }
 
