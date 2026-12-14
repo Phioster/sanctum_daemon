@@ -24,9 +24,9 @@ class CalendarCacheWorker(ctx: Context, params: WorkerParameters) : CoroutineWor
 
         val now = java.time.Instant.now()
         val end = now.plus(java.time.Duration.ofDays(35))
-        val snaps = services.map { svc ->
+        val perService = services.map { svc ->
             async {
-                runCatching { arrCalendarRange(svc, now, end) }.getOrDefault(emptyList()).map { ci ->
+                runCatching { arrCalendarRange(svc, now, end) }.getOrNull()?.map { ci ->
                     CalendarSnap(
                         date = ci.date,
                         title = ci.title,
@@ -37,7 +37,11 @@ class CalendarCacheWorker(ctx: Context, params: WorkerParameters) : CoroutineWor
                     )
                 }
             }
-        }.awaitAll().flatten().sortedBy { it.date }
+        }.awaitAll()
+        if (nothingReached(perService.size, perService.count { it == null }) && runAttemptCount < MAX_REFRESH_RETRIES) {
+            return@coroutineScope Result.retry()
+        }
+        val snaps = perService.filterNotNull().flatten().sortedBy { it.date }
 
         CalendarSnapshotStore(applicationContext).write(snaps)
         CalendarWidget().updateAll(applicationContext)

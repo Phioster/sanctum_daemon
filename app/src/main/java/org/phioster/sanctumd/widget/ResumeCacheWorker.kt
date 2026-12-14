@@ -21,9 +21,9 @@ class ResumeCacheWorker(ctx: Context, params: WorkerParameters) : CoroutineWorke
             .getOrDefault(emptyList())
             .filter { it.type == ServiceType.JELLYFIN }
 
-        val snaps = services.map { svc ->
+        val perService = services.map { svc ->
             async {
-                runCatching { jellyfinResume(svc) }.getOrDefault(emptyList()).map { item ->
+                runCatching { jellyfinResume(svc) }.getOrNull()?.map { item ->
                     ResumeSnap(
                         itemId = item.id,
                         title = item.name,
@@ -33,7 +33,11 @@ class ResumeCacheWorker(ctx: Context, params: WorkerParameters) : CoroutineWorke
                     )
                 }
             }
-        }.awaitAll().flatten().take(12)
+        }.awaitAll()
+        if (nothingReached(perService.size, perService.count { it == null }) && runAttemptCount < MAX_REFRESH_RETRIES) {
+            return@coroutineScope Result.retry()
+        }
+        val snaps = perService.filterNotNull().flatten().take(12)
 
         ResumeSnapshotStore(applicationContext).write(snaps)
         ResumeWidget().updateAll(applicationContext)

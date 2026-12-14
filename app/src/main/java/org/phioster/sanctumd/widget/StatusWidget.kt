@@ -36,8 +36,6 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
 import kotlinx.coroutines.flow.first
 import org.phioster.sanctumd.MainActivity
 import org.phioster.sanctumd.ui.theme.ThemeState
@@ -143,7 +141,7 @@ class RefreshStatusAction : ActionCallback {
         glanceId: androidx.glance.GlanceId,
         parameters: androidx.glance.action.ActionParameters,
     ) {
-        WorkManager.getInstance(context).enqueue(OneTimeWorkRequestBuilder<StatusCacheWorker>().build())
+        enqueueWidgetRefresh<StatusCacheWorker>(context)
     }
 }
 
@@ -157,6 +155,6 @@ class StatusWidgetReceiver : GlanceAppWidgetReceiver() {
         appWidgetIds: IntArray,
     ) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
-        WorkManager.getInstance(context).enqueue(OneTimeWorkRequestBuilder<StatusCacheWorker>().build())
+        enqueueWidgetRefresh<StatusCacheWorker>(context)
     }
 }

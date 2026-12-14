@@ -34,6 +34,9 @@ class StatusCacheWorker(ctx: Context, params: WorkerParameters) : CoroutineWorke
                 )
             }
         }.awaitAll().toMap()
+        if (nothingReached(snaps.size, snaps.values.count { !it.ok }) && runAttemptCount < MAX_REFRESH_RETRIES) {
+            return@coroutineScope Result.retry()
+        }
         StatusSnapshotStore(applicationContext).write(snaps)
         // Every widget that renders from this snapshot: the status list + the three 1×1 stat tiles.
         StatusWidget().updateAll(applicationContext)

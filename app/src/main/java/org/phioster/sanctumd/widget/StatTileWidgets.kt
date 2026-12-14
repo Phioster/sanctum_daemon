@@ -27,8 +27,6 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
 import kotlinx.coroutines.flow.first
 import org.phioster.sanctumd.MainActivity
 import org.phioster.sanctumd.ui.theme.ThemeState
@@ -199,7 +197,7 @@ class LibraryTileWidget : GlanceAppWidget() {
 // ── Receivers: each refreshes the shared status cache on update ────────────────
 
 private fun enqueueStatusFetch(context: Context) {
-    WorkManager.getInstance(context).enqueue(OneTimeWorkRequestBuilder<StatusCacheWorker>().build())
+    enqueueWidgetRefresh<StatusCacheWorker>(context)
 }
 
 class StackHealthWidgetReceiver : GlanceAppWidgetReceiver() {
