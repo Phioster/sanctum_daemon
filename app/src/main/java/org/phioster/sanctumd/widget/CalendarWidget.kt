@@ -37,8 +37,6 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import androidx.work.OneTimeWorkRequestBuilder
-import androidx.work.WorkManager
 import org.phioster.sanctumd.MainActivity
 import org.phioster.sanctumd.ui.theme.ThemeState
 import org.phioster.sanctumd.ui.theme.ThemeStore
@@ -184,7 +182,7 @@ class RefreshCalendarAction : ActionCallback {
         glanceId: GlanceId,
         parameters: androidx.glance.action.ActionParameters,
     ) {
-        WorkManager.getInstance(context).enqueue(OneTimeWorkRequestBuilder<CalendarCacheWorker>().build())
+        enqueueWidgetRefresh<CalendarCacheWorker>(context)
     }
 }
 
@@ -198,6 +196,6 @@ class CalendarWidgetReceiver : GlanceAppWidgetReceiver() {
         appWidgetIds: IntArray,
     ) {
         super.onUpdate(context, appWidgetManager, appWidgetIds)
-        WorkManager.getInstance(context).enqueue(OneTimeWorkRequestBuilder<CalendarCacheWorker>().build())
+        enqueueWidgetRefresh<CalendarCacheWorker>(context)
     }
 }
