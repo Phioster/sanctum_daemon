@@ -2,12 +2,12 @@ package org.phioster.sanctumd.widget
 
 import org.phioster.sanctumd.ui.theme.ThemeState
 import org.phioster.sanctumd.ui.theme.ThemeStore
-import org.phioster.sanctumd.ui.theme.dimInk
 import android.content.Context
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.Image
@@ -26,11 +26,14 @@ import androidx.glance.layout.Column
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
+import androidx.glance.unit.ColorProvider
 import org.phioster.sanctumd.R
 
-private val Grey = Color(0xFF2C2C2E) // Nothing-widget-style neutral dark grey
+// Theme colours like the stat tiles next to it, so the icon doesn't stand out grey.
+private val Bg: Color get() = ThemeState.palette.background
+private val Accent: Color get() = ThemeState.palette.accent
 
-/** White monochrome icons offered for the 1×1 shortcut widget (index stored per widget). */
+/** Monochrome icons, tinted with the theme accent, offered for the 1×1 shortcut widget (index stored per widget). */
 val WIDGET_ICONS = listOf(
     R.drawable.ic_wi_bolt, R.drawable.ic_wi_power, R.drawable.ic_wi_home, R.drawable.ic_wi_play,
     R.drawable.ic_wi_refresh, R.drawable.ic_wi_bulb, R.drawable.ic_wi_wifi, R.drawable.ic_wi_server,
@@ -52,7 +55,7 @@ class ShortcutIconWidget : GlanceAppWidget() {
             val idx = (prefs[iconKey]?.toIntOrNull() ?: 0).coerceIn(0, WIDGET_ICONS.lastIndex)
             Column(
                 modifier = GlanceModifier.fillMaxSize()
-                    .background(Grey)
+                    .background(Bg)
                     .cornerRadius(18.dp)
                     .padding(4.dp)
                     .clickable(
@@ -69,6 +72,7 @@ class ShortcutIconWidget : GlanceAppWidget() {
                 Image(
                     provider = ImageProvider(WIDGET_ICONS[idx]),
                     contentDescription = null,
+                    colorFilter = ColorFilter.tint(ColorProvider(Accent)),
                     modifier = GlanceModifier.size(30.dp),
                 )
             }

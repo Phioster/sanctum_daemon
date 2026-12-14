@@ -4,6 +4,8 @@ All notable changes to **Sanctumd**, grouped by milestone. Newest first.
 Versioning is `major.minor.patch`; the app is in daily use, now at 3.0.
 
 ## Unreleased
+- The 1×1 shortcut icon widget follows the theme: background and icon in the theme colours instead
+  of a fixed grey with a white icon.
 - The two download widgets take on a new theme right away, like the other widgets, instead of
   keeping the old colours until their next redraw.
 - Two homescreen widgets for Jellyfin offline downloads: a 1×1 tile (phone symbol, "offline") with the
